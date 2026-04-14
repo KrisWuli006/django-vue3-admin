@@ -59,7 +59,7 @@ const onTabsClick = () => {
 .login-container {
   width: 100%;
   height: 100%;
-  background: url("@/assets/bg-login.png") no-repeat;
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #667eea 100%);
   background-size: 100% 100%;
   .login-logo {
     position: absolute;

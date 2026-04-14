@@ -40,60 +40,17 @@
       </el-input>
     </el-form-item>
     <el-form-item class="login-animation-three">
-      <el-row :gutter="15">
-        <el-col :span="16">
-          <el-input
-              type="text"
-              maxlength="6"
-              :placeholder="$t('message.account.accountPlaceholder3')"
-              v-model="state.loginForm.captcha"
-              clearable
-              autocomplete="off"
-          >
-            <template #prefix>
-              <el-icon class="el-input__icon"><elementPosition /></el-icon>
-            </template>
-          </el-input>
-        </el-col>
-        <el-col :span="8">
-          <div class="login-content-code">
-            <img
-                class="login-content-code-img"
-                @click="getCaptcha"
-                width="130px"
-                height="38px"
-                :src="state.captchaImage"
-                style="cursor: pointer"
-            />
-          </div>
-        </el-col>
-      </el-row>
-    </el-form-item>
-    <el-form-item class="login-animation-four">
       <el-button
           type="primary"
           class="login-content-submit"
           round
-          @click="openVerify"
+          @click="login"
           :loading="state.loading.signIn"
       >
         <span>{{ $t("message.account.accountBtnText") }}</span>
       </el-button>
     </el-form-item>
   </el-form>
-
-  <el-dialog v-model="state.dialogVerifyVisible" title="旋转验证码" width="300px" center>
-    <DragVerifyImgRotate
-        ref="dragRef"
-        :imgsrc="state.imgThree"
-        v-model:isPassing="state.isPassingFour"
-        text="请按住滑块拖动"
-        successText="验证通过"
-        handlerIcon="fa fa-angle-double-right"
-        successIcon="fa fa-hand-peace-o"
-        @passcallback="passVerify"
-    />
-  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -104,55 +61,35 @@ import { useI18n } from "vue-i18n";
 import { initBackEndControlRoutes } from "@/router";
 import { Session } from "@/utils/storage";
 import Cookies from 'js-cookie';
-import { captcha, signIn } from "@/api/login";
+import { signIn } from "@/api/login";
 import { formatAxis } from "@/utils/formatTime";
-import rotate from '@/assets/rotate.png'
-
-// 旋转图片滑块组件
-import DragVerifyImgRotate from "@/components/dragVerify/dragVerifyImgRotate.vue";
 
 const { t } = useI18n();
 const { proxy } = getCurrentInstance() as any;
 const loginFormRef: any = ref(null);
-const dragRef: any = ref(null);
 
 const route = useRoute();
 const router = useRouter();
 const state = reactive({
-  dialogVerifyVisible: false,
-  isPassingFour: false,
-  imgThree: rotate,
-  captchaImage: "",
   loginForm: {
     username: "",
     password: "",
-    captcha: "",
-    captchaKey: "",
   },
   rules: {
     username: [{ required: true, message: "请输入用户名", trigger: "blur" }],
     password: [{ required: true, message: "请输入密码", trigger: "blur" }],
-    captcha: [{ required: true, message: "请输入验证码", trigger: "blur" }],
   },
   isShowPassword: false,
   loading: {
     signIn: false,
   },
 });
-onMounted(() => {
-  getCaptcha();
-});
-
-const getCaptcha = async () => {
-  let res: any = await captcha();
-  state.captchaImage = res.data.image_base;
-  state.loginForm.captchaKey = res.data.key;
-};
 
 // 时间获取
 const currentTime = computed(() => {
   return formatAxis(new Date());
 });
+
 // 校验登录表单并登录
 const login = () => {
   loginFormRef.value.validate((valid: boolean) => {
@@ -163,37 +100,24 @@ const login = () => {
     }
   });
 };
+
 // 登录
 const onSignIn = async () => {
   state.loading.signIn = true;
-  let loginRespon;
   try {
-    loginRespon = await signIn(state.loginForm);
+    let loginRes = await signIn(state.loginForm);
+    Session.set("token", "JWT " + loginRes.data.access);
+    Cookies.set('userName', state.loginForm.username);
+
+    // 模拟后端控制路由，isRequestRoutes 为 true，则开启后端控制路由
+    // 添加完动态路由，再进行 router 跳转，否则可能报错 No match found for location with path "/"
+    await initBackEndControlRoutes();
+    // 执行完 initBackEndControlRoutes，再执行 signInSuccess
+    signInSuccess();
   } catch (e) {
-    dragRef.value.reset();
-    state.isPassingFour = false;
     state.loading.signIn = false;
-    state.loginForm.captcha = "";
-    getCaptcha();
     return;
   }
-  let loginRes = loginRespon.data;
-  Session.set("token", "JWT " + loginRes.access);
-  Cookies.set('userName', state.loginForm.username);
-
-  // 模拟后端控制路由，isRequestRoutes 为 true，则开启后端控制路由
-  // 添加完动态路由，再进行 router 跳转，否则可能报错 No match found for location with path "/"
-  await initBackEndControlRoutes();
-  // 执行完 initBackEndControlRoutes，再执行 signInSuccess
-  signInSuccess();
-};
-const openVerify = () => {
-  state.dialogVerifyVisible = true;
-};
-const passVerify = () => {
-  state.dialogVerifyVisible = false;
-  state.isPassingFour = false;
-  login();
 };
 
 // 登录成功后的跳转
@@ -231,8 +155,7 @@ const signInSuccess = () => {
   margin-top: 20px;
   .login-animation-one,
   .login-animation-two,
-  .login-animation-three,
-  .login-animation-four {
+  .login-animation-three {
     opacity: 0;
     animation-name: error-num;
     animation-duration: 0.5s;
@@ -246,9 +169,6 @@ const signInSuccess = () => {
   }
   .login-animation-three {
     animation-delay: 0.3s;
-  }
-  .login-animation-four {
-    animation-delay: 0.4s;
     margin-bottom: 5px;
   }
 
@@ -258,32 +178,6 @@ const signInSuccess = () => {
     cursor: pointer;
     &:hover {
       color: #909399;
-    }
-  }
-  .login-content-code {
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    .login-content-code-img {
-      width: 100%;
-      height: 40px;
-      line-height: 40px;
-      background-color: #ffffff;
-      border: 1px solid rgb(220, 223, 230);
-      color: #333;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 5px;
-      text-indent: 5px;
-      text-align: center;
-      cursor: pointer;
-      transition: all ease 0.2s;
-      border-radius: 4px;
-      user-select: none;
-      &:hover {
-        border-color: #c0c4cc;
-        transition: all ease 0.2s;
-      }
     }
   }
   .login-content-submit {

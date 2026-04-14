@@ -1,9 +1,9 @@
 """
-Time:     2023/12/1 11:01
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Time:     2026/04/13 08:00
+Author:   KrisWuli006，【github】https://github.com/KrisWuli006/django-vue-admin
 Version:  V 0.1
 File:     linux
-Describe: linux系统命令工具类封装
+Describe: 
 """
 import os, sys, re, time
 import psutil
@@ -55,12 +55,20 @@ def GetSystemVersion():
         platform_dist = platform.linux_distribution()
         version = platform_dist[0] + " " + platform_dist[1]
     except:
-        with os.popen("cat /etc/redhat-release", "r") as p:
-            release = p.read()
-        version = release.replace('release ', '').replace('Linux', '').replace('(Core)', '').strip()
+        try:
+            with os.popen("cat /etc/redhat-release", "r") as p:
+                release = p.read()
+            version = release.replace('release ', '').replace('Linux', '').replace('(Core)', '').strip()
+        except:
+            # 如果无法获取 Linux 版本信息，使用 platform 模块
+            version = platform.platform()
 
     pyv_info = sys.version_info
-    version = "{} {}(Py{}.{}.{})".format(version, os.uname().machine, pyv_info.major, pyv_info.minor, pyv_info.micro)
+    try:
+        machine = os.uname().machine
+    except:
+        machine = platform.machine()
+    version = "{} {}(Py{}.{}.{})".format(version, machine, pyv_info.major, pyv_info.minor, pyv_info.micro)
     cache.set(key, version, 86400)
     return version
 
@@ -250,17 +258,21 @@ def getCpuInfoDict():
     cpuinfo = {}
     procinfo = {}
     nprocs = 0
-    with open('/proc/cpuinfo') as f:
-        for line in f:
-            if not line.strip():
-                cpuinfo['proc%s' % nprocs] = procinfo
-                nprocs = nprocs + 1
-                procinfo = {}
-            else:
-                if len(line.split(':')) == 2:
-                    procinfo[line.split(':')[0].strip()] = line.split(':')[1].strip()
+    try:
+        with open('/proc/cpuinfo') as f:
+            for line in f:
+                if not line.strip():
+                    cpuinfo['proc%s' % nprocs] = procinfo
+                    nprocs = nprocs + 1
+                    procinfo = {}
                 else:
-                    procinfo[line.split(':')[0].strip()] = ''
+                    if len(line.split(':')) == 2:
+                        procinfo[line.split(':')[0].strip()] = line.split(':')[1].strip()
+                    else:
+                        procinfo[line.split(':')[0].strip()] = ''
+    except FileNotFoundError:
+        # /proc/cpuinfo 不存在（如在 macOS 上），返回空字典
+        pass
     return cpuinfo
 
 
@@ -280,7 +292,11 @@ def GetCpuInfo(interval=1):
 
     cpuW = cache.get('pao_cpu_cpuW')
     if not cpuW:
-        cpuW = int(subprocess.check_output('cat /proc/cpuinfo | grep "physical id" | sort -u | wc -l', shell=True))
+        try:
+            cpuW = int(subprocess.check_output('cat /proc/cpuinfo | grep "physical id" | sort -u | wc -l', shell=True))
+        except:
+            # 如果无法执行 Linux 命令，使用逻辑 CPU 数量
+            cpuW = cpuNum if cpuNum else 1
         cache.set('pao_cpu_cpuW', cpuW, 86400)
 
     used = psutil.cpu_percent(interval)
@@ -294,7 +310,8 @@ def GetCpuInfo(interval=1):
             cpuinfo = getCpuInfoDict()
             cpu_name = cpuinfo['proc0']['model name'] + " * {}".format(cpuW)
         except:
-            pass
+            # 如果无法读取 /proc/cpuinfo，使用 platform 模块
+            cpu_name = platform.processor() or "Unknown CPU"
         cache.set('pao_cpu_cpu_name', cpu_name, 86400)
 
     return used, cpuCount, used_all, cpu_name, cpuNum, cpuW
@@ -306,42 +323,68 @@ def GetDiskInfo():
     diskInfo = cache.get(key)
     if diskInfo: return diskInfo
 
-    with os.popen("df -hT -P|grep '/'|grep -v tmpfs|grep -v 'snap/core'|grep -v udev", "r") as p:
-        temp = p.read()
-
-    with os.popen("df -i -P|grep '/'|grep -v tmpfs|grep -v 'snap/core'|grep -v udev", "r") as p:
-        tempInodes = p.read()
-
-    tempList = temp.split('\n')
-    tempInodesList = tempInodes.split('\n')
     diskInfo = []
-    n = 0
-    cuts = ['/mnt/cdrom', '/boot', '/boot/efi', '/dev', '/dev/shm', '/run/lock', '/run', '/run/shm', '/run/user']
-    for tmp in tempList:
-        n += 1
+    try:
+        with os.popen("df -hT -P|grep '/'|grep -v tmpfs|grep -v 'snap/core'|grep -v udev", "r") as p:
+            temp = p.read()
+
+        with os.popen("df -i -P|grep '/'|grep -v tmpfs|grep -v 'snap/core'|grep -v udev", "r") as p:
+            tempInodes = p.read()
+
+        tempList = temp.split('\n')
+        tempInodesList = tempInodes.split('\n')
+        n = 0
+        cuts = ['/mnt/cdrom', '/boot', '/boot/efi', '/dev', '/dev/shm', '/run/lock', '/run', '/run/shm', '/run/user']
+        for tmp in tempList:
+            n += 1
+            try:
+                inodes = tempInodesList[n - 1].split()
+                disk = re.findall(r"^(.+)\s+([\w\.]+)\s+([\w\.]+)\s+([\w\.]+)\s+([\w\.]+)\s+([\d%]{2,4})\s+(/.{0,100})$",
+                                  tmp.strip())
+                if disk: disk = disk[0]
+                if len(disk) < 6: continue
+                if disk[2].find('M') != -1: continue
+                if disk[2].find('K') != -1: continue
+                if len(disk[6].split('/')) > 10: continue
+                if disk[6] in cuts: continue
+                if disk[6].find('docker') != -1: continue
+                if disk[1].strip() in ['tmpfs']: continue
+                arr = {}
+                arr['filesystem'] = disk[0].strip()
+                arr['type'] = disk[1].strip()
+                arr['path'] = disk[6]
+                tmp1 = [disk[2], disk[3], disk[4], disk[5].split('%')[0]]
+                arr['size'] = tmp1
+                arr['inodes'] = [inodes[1], inodes[2], inodes[3], inodes[4]]
+                diskInfo.append(arr)
+            except Exception as ex:
+                WriteLog('获取磁盘信息失败:%s' % str(ex))
+                continue
+    except Exception as ex:
+        # 如果无法执行 df 命令（如在 macOS 上），使用 psutil 获取磁盘信息
+        WriteLog('使用 psutil 获取磁盘信息:%s' % str(ex))
         try:
-            inodes = tempInodesList[n - 1].split()
-            disk = re.findall(r"^(.+)\s+([\w\.]+)\s+([\w\.]+)\s+([\w\.]+)\s+([\w\.]+)\s+([\d%]{2,4})\s+(/.{0,100})$",
-                              tmp.strip())
-            if disk: disk = disk[0]
-            if len(disk) < 6: continue
-            if disk[2].find('M') != -1: continue
-            if disk[2].find('K') != -1: continue
-            if len(disk[6].split('/')) > 10: continue
-            if disk[6] in cuts: continue
-            if disk[6].find('docker') != -1: continue
-            if disk[1].strip() in ['tmpfs']: continue
-            arr = {}
-            arr['filesystem'] = disk[0].strip()
-            arr['type'] = disk[1].strip()
-            arr['path'] = disk[6]
-            tmp1 = [disk[2], disk[3], disk[4], disk[5].split('%')[0]]
-            arr['size'] = tmp1
-            arr['inodes'] = [inodes[1], inodes[2], inodes[3], inodes[4]]
-            diskInfo.append(arr)
-        except Exception as ex:
-            WriteLog('获取磁盘信息失败:%s' % str(ex))
-            continue
+            partitions = psutil.disk_partitions()
+            for partition in partitions:
+                try:
+                    usage = psutil.disk_usage(partition.mountpoint)
+                    arr = {}
+                    arr['filesystem'] = partition.device
+                    arr['type'] = partition.fstype
+                    arr['path'] = partition.mountpoint
+                    # 转换为人类可读的格式
+                    total_gb = usage.total / (1024**3)
+                    used_gb = usage.used / (1024**3)
+                    free_gb = usage.free / (1024**3)
+                    percent = usage.percent
+                    arr['size'] = [f"{total_gb:.1f}G", f"{used_gb:.1f}G", f"{free_gb:.1f}G", str(int(percent))]
+                    arr['inodes'] = ['0', '0', '0', '0']  # psutil 不提供 inode 信息
+                    diskInfo.append(arr)
+                except:
+                    continue
+        except Exception as ex2:
+            WriteLog('psutil 获取磁盘信息失败:%s' % str(ex2))
+
     cache.set(key, diskInfo, 1000)
     return diskInfo
 

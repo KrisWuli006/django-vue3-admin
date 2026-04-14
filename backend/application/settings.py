@@ -49,17 +49,17 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'django_comment_migrate',  # 注释
-    'django_celery_results',
-    'django_celery_beat',  # 计划任务
+    # 'django_comment_migrate',  # 注释
+    # 'django_celery_results',
+    # 'django_celery_beat',  # 计划任务
     'corsheaders',  # 跨域
     'rest_framework',  # drf
-    'rest_framework_simplejwt.token_blacklist',
-    'import_export',  # 数据导出
+    # 'rest_framework_simplejwt.token_blacklist',
+    # 'import_export',  # 数据导出
     'django_filters',  # 过滤
-    'captcha',  # 验证码
-    'channels',  # django通过其实现websocket
-    'casbin_adapter',  # api权限
+    # 'captcha',  # 验证码
+    # 'channels',  # django通过其实现websocket
+    # 'casbin_adapter',  # api权限
     'app_post',  # 系统-岗位
     'app_dept',  # 系统-部门
     'app_menu',  # 系统-菜单
@@ -68,8 +68,11 @@ INSTALLED_APPS = [
     'app_user',  # 系统-用户
     'app_login',  # 系统-登录
     'app_dict',  # 系统-字典
-    'app_crontab',  # celery定时任务
+  'app_crontab',  # celery定时任务
     'app_monitor',  # 任务监控
+    'captcha',  # 验证码
+    'django_celery_beat',  # Celery 定时任务
+    'django_celery_results',  # Celery 结果存储
     'app_operation_log',  # 操作日志
     'app_message',  # 信息中心
     'app_example',  # 测试样例
@@ -111,36 +114,27 @@ WSGI_APPLICATION = 'application.wsgi.application'
 # ================================================= #
 # ********************* channels配置 ******************* #
 # ================================================= #
-ASGI_APPLICATION = 'application.asgi.application'
-CHANNEL_LAYERS = {
-    'default': {
-        # 1、使用内存作为通道（开发使用）
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-        # 2、使用redis（上线使用）
-        # 'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        # 'CONFIG': {
-        #     "hosts": [(REDIS_URL)],  # 需修改
-        # },
-    },
-}
+# ASGI_APPLICATION = 'application.asgi.application'
+# CHANNEL_LAYERS = {
+#     'default': {
+#         # 1、使用内存作为通道（开发使用）
+#         "BACKEND": "channels.layers.InMemoryChannelLayer",
+#         # 2、使用redis（上线使用）
+#         # 'BACKEND': 'channels_redis.core.RedisChannelLayer',
+#         # 'CONFIG': {
+#         #     "hosts": [(REDIS_URL)],  # 需修改
+#         # },
+#     },
+# }
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
 DATABASES = {
     'default': {
-        'ENGINE': config("DATABASE_ENGINE"),
-        'NAME': config("DATABASE_NAME"),
-        'USER': config("DATABASE_USER"),
-        'PASSWORD': config("DATABASE_PASSWORD"),
-        'HOST': config("DATABASE_HOST"),
-        'PORT': int(config("DATABASE_PORT")),
-        'CONN_MAX_AGE': int(config("DATABASE_CONN_MAX_AGE")),
-        'OPTIONS': {
-            'connect_timeout': 30,  # 设置连接超时时间为30秒
-            'charset': config("DATABASE_CHARSET"),
-            'init_command': 'SET default_storage_engine=INNODB',  # innodb才支持事务
-        }
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+        'CONN_MAX_AGE': 3600,
     }
 }
 AUTH_USER_MODEL = "app_user.Users"
@@ -207,7 +201,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
         # 'rest_framework_simplejwt.authentication.JWTTokenUserAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
+        # 'rest_framework.authentication.SessionAuthentication',
     ),
     # "DEFAULT_PERMISSION_CLASSES": [
     #     "rest_framework.permissions.IsAuthenticated",  # 只有经过身份认证确定用户身份才能访问
@@ -331,9 +325,8 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     # 设置前缀
     "AUTH_HEADER_TYPES": ("JWT",),
-    "ROTATE_REFRESH_TOKENS": True,
-    'BLACKLIST_AFTER_ROTATION': True,
-    'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
+    "ROTATE_REFRESH_TOKENS": False,
+    'BLACKLIST_AFTER_ROTATION': False,
 }
 
 # ================================================= #
@@ -393,7 +386,8 @@ CAPTCHA_CHALLENGE_FUNCT = "captcha.helpers.math_challenge"  # 加减乘除验证
 # ******************** celery配置 ******************** #
 # ================================================= #
 CELERY_TIMEZONE = 'Asia/Shanghai'  # celery 时区问题
-CELERY_BROKER_URL = f'{REDIS_URL}/11'  # Broker配置，使用Redis作为消息中间件
+# 使用内存作为消息中间件，避免Redis依赖
+CELERY_BROKER_URL = 'memory://localhost/'  # 内存作为消息中间件
 # CELERY_RESULT_BACKEND = 'redis://127.0.0.1:6379/11' # 把任务结果存在了Redis
 CELERY_RESULT_BACKEND = 'django-db'  # celery结果存储到数据库中django-db
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'  # Backend数据库
@@ -414,46 +408,20 @@ CELERY_DISABLE_RATE_LIMITS = True  # 即使任务设置了明确的速率限制�
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 # ================================================= #
-# ******************** redis缓存配置 ******************** #
+# ******************** 缓存配置 ******************** #
 # ================================================= #
 CACHES = {
     'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',  # 缓存后端 Redis
-        # 连接Redis数据库(服务器地址)
-        # 一主带多从(可以配置多个Redis，写走第一台，读走其他的机器)
-        'LOCATION': [
-            f'{REDIS_URL}/0',
-        ],
-        'KEY_PREFIX': 'pao',  # 项目名当做文件前缀
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',  # 连接选项(默认，不改)
-            'CONNECTION_POOL_KWARGS': {
-                'max_connections': 512,  # 连接池的连接(最大连接)
-            },
-        }
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',  # 本地内存缓存
+        'LOCATION': 'unique-snowflake',
     },
     'session': {  # 缓存session
-        'BACKEND': 'django_redis.cache.RedisCache',  # 缓存后端 Redis
-        # 连接Redis数据库(服务器地址)
-        # 一主带多从(可以配置多个Redis，写走第一台，读走其他的机器)
-        'LOCATION': [
-            f'{REDIS_URL}/1',
-        ],
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',  # 连接选项(默认，不改)
-        }
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',  # 本地内存缓存
+        'LOCATION': 'session-cache',
     },
     "singletoken": {  # jwt单用户登录（确保一个账户只有一个地点登录，后一个会顶掉前一个）
-        'BACKEND': 'django_redis.cache.RedisCache',  # 缓存后端 Redis
-        # 连接Redis数据库(服务器地址)
-        # 一主带多从(可以配置多个Redis，写走第一台，读走其他的机器)
-        'LOCATION': [
-            f'{REDIS_URL}/5',
-        ],
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',  # 连接选项(默认，不改)
-            'CONNECTION_POOL_KWARGS': {'decode_responses': True},  # 添加这一行,防止取出的值带有b'' bytes
-        }
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',  # 本地内存缓存
+        'LOCATION': 'singletoken-cache',
     },
 }
 

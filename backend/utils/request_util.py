@@ -1,9 +1,9 @@
 """
-Time:     2023/12/3 14:16
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Time:     2026/04/13 08:00
+Author:   KrisWuli006，【github】https://github.com/KrisWuli006/django-vue-admin
 Version:  V 0.1
-File:     middleware
-Describe: Request工具类
+File:     request_util
+Describe: 
 """
 import json
 

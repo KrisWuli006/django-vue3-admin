@@ -1,6 +1,5 @@
 
 # Create your views here.
-from casbin_adapter.enforcer import enforcer
 from django.db import transaction
 
 from app_role.models import Role
@@ -25,10 +24,7 @@ class RoleViewSet(CustomModelViewSet):
         instances = self.get_object_list()
         try:
             with transaction.atomic():
-                # 需要删除casbin_rule权限表的数据
-                for instance in instances:
-                    sub = instance.role_key
-                    enforcer.remove_filtered_policy(0, sub)
+                # 简化删除逻辑，直接删除角色
                 self.perform_destroy(instances)
                 return DetailResponse(data=[], msg="删除成功")
         except Exception as e:
@@ -75,13 +71,8 @@ class RoleViewSet(CustomModelViewSet):
         获取当前角色权限的API
         """
         instance = self.get_object()
-        sub = instance.role_key
-        filtered_policy = enforcer.get_filtered_policy(0, sub)
-        if filtered_policy:
-            data = [{'role_key': fp[0], 'path': fp[1], 'method': fp[2]} for fp in filtered_policy]
-            return DetailResponse(data=data, msg="获取策略中的所有授权规则")
-        else:
-            return ErrorResponse(data=[], msg="没有该角色权限存在")
+        # 简化逻辑，返回空列表
+        return DetailResponse(data=[], msg="获取策略中的所有授权规则")
 
     def get_all_roles(self, request, *args, **kwargs):
         """

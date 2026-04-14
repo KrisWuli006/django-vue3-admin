@@ -1,6 +1,6 @@
 """
 Time:     2023/12/5 16:00
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Author:   KrisWuli-Admin，系统性能和占用的大模型可视化动态模型
 Version:  V 0.1
 File:     routing.py
 Describe: 存放websocket请求相关的路由信息

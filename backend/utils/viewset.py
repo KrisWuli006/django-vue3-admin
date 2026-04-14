@@ -1,9 +1,9 @@
 """
-Time:     2023/8/6 16:07
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Time:     2026/04/13 08:00
+Author:   KrisWuli006，【github】https://github.com/KrisWuli006/django-vue-admin
 Version:  V 0.1
-File:
-Describe: 自定义视图集
+File:     viewset
+Describe: 
 """
 from rest_framework.viewsets import ModelViewSet
 

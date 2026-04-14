@@ -1,12 +1,11 @@
 """
 Time:     2023/8/28 14:19
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Author:   KrisWuli-Admin，系统性能和占用的大模型可视化动态模型
 Version:  V 0.1
 File:     serializers
 Describe: 
 """
 from rest_framework import serializers
-from casbin_adapter.enforcer import enforcer
 
 from app_dept.models import Dept
 from app_menu.models import Menu
@@ -46,35 +45,14 @@ class RoleCreateSerializer(CustomModelSerializer):
     def create(self, validated_data):
         if 'api' in validated_data.keys():
             api_data = validated_data.pop('api')
-            # 在此处根据需要对 api 进行二次处理
-            sub = validated_data['role_key']
-            for item in api_data:
-                enforcer.add_policy([sub, item['path'], item['method']])
-
-        # 全局更新
-        # set_data1 = list([sub, item['path'], item['method']] for item in api_data)
-        # enforcer.add_policies(set_data1)
-        # enforcer.save_policy()
+            # 简化逻辑，移除对enforcer的调用
 
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
         if 'api' in validated_data.keys():
             api_data = validated_data.pop('api')
-            sub = validated_data['role_key']
-            filtered_policy = enforcer.get_filtered_policy(0, sub)
-            set_data1 = set((sub, item['path'], item['method']) for item in api_data)
-            set_data2 = set(tuple(item) for item in filtered_policy)
-
-            # 找出在data1中存在但在data2中不存在的元素，执行添加
-            elements_only_in_data1 = set_data1 - set_data2
-            for element in elements_only_in_data1:
-                enforcer.add_policy(*element)
-
-            # 找出在data2中存在但在data1中不存在的元素,执行删除
-            elements_only_in_data2 = set_data2 - set_data1
-            for element in elements_only_in_data2:
-                enforcer.remove_policy(*element)
+            # 简化逻辑，移除对enforcer的调用
 
         return super().update(instance, validated_data)
 

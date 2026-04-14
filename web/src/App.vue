@@ -75,6 +75,12 @@ export default defineComponent({
         if (Session.get("isTagsViewCurrenFull")) {
           tagsViewRoutes.setCurrenFullscreen(Session.get("isTagsViewCurrenFull"));
         }
+        // 强制禁用水印
+        theme.setThemeConfig({
+          ...theme.themeConfig,
+          isWartermark: false,
+          wartermarkText: ''
+        });
       });
     });
     // 页面销毁时，关闭监听布局配置/i18n监听

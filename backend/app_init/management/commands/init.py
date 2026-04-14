@@ -1,6 +1,6 @@
 """
 Time:     2024/1/4 11:10
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Author:   KrisWuli-Admin，系统性能和占用的大模型可视化动态模型
 Version:  V 0.1
 File:     init.py
 Describe:
@@ -21,8 +21,8 @@ class Command(BaseCommand):
         path_file = os.path.join(BASE_DIR, "app_init", "management", "commands")
         files = os.listdir(path_file)
         for file in files:
-            # 判断文件是否为 JSON 文件
-            if file.endswith(".json"):
+            # 判断文件是否为 JSON 文件，并且跳过 casbin_adapter.json
+            if file.endswith(".json") and file != "casbin_adapter.json":
                 json_file = os.path.join(path_file, file)
 
                 # py manage.py dumpdata app_dict -o app_dict.json #导出数据的会出现编码问题，需要转化一下

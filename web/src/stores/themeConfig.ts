@@ -95,9 +95,9 @@ export const useThemeConfigStateStore = defineStore('themeConfig', {
             // 是否开启深色模式
             isIsDark: false,
             // 是否开启水印
-            isWartermark: true,
+            isWartermark: false,
             // 水印文案
-            wartermarkText: 'Pao',
+            wartermarkText: '',
 
             /**
              * 其它设置

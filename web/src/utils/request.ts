@@ -13,8 +13,15 @@ const service = axios.create({
 service.interceptors.request.use(
     (config: any) => {
         // 在发送请求之前做些什么 token
-        if (Session.get('token')) {
-            config.headers!['Authorization'] = `${Session.get('token')}`;
+        const token = Session.get('token');
+        if (token) {
+            // 如果 token 已经包含 JWT 或 Bearer 前缀，直接使用
+            if (token.startsWith('JWT ') || token.startsWith('Bearer ')) {
+                config.headers!['Authorization'] = token;
+            } else {
+                // 否则添加 JWT 前缀（与后端 SIMPLE_JWT 配置一致）
+                config.headers!['Authorization'] = `JWT ${token}`;
+            }
         }
         return config;
     },
@@ -54,7 +61,7 @@ service.interceptors.response.use(
                 }, 2000); // 延迟两秒后执行重定向
                 Session.clear(); // 清除浏览器全部临时缓存
             }
-            return Promise.reject(service.interceptors.response);
+            return Promise.reject(res);
         } else {
             return response.data;
         }

@@ -1,9 +1,9 @@
 """
-Time:     2023/8/6 16:07
-Author:   公众号【布鲁的Python之旅】，【github】https://github.com/taskPyroer， 【gitee】https://gitee.com/hu_yupeng123/projects
+Time:     2026/04/13 08:00
+Author:   KrisWuli006，【github】https://github.com/KrisWuli006/django-vue-admin
 Version:  V 0.1
-File:     
-Describe: 自定义异常处理
+File:     exception
+Describe: 
 """
 import logging
 import traceback
@@ -35,10 +35,18 @@ def CustomExceptionHandler(ex, context):
         if 'User is inactive' in str(ex.detail):
             msg = "该账号已被禁用,请联系管理员"
         else:
-            msg = ex.detail
+            # 处理 detail 可能是字典的情况
+            if isinstance(ex.detail, dict):
+                msg = ex.detail.get('detail', '身份认证失败')
+                if isinstance(msg, ErrorDetail):
+                    msg = str(msg)
+            elif isinstance(ex.detail, list):
+                msg = str(ex.detail[0])
+            else:
+                msg = str(ex.detail)
     elif isinstance(ex, NotAuthenticated):
         code = 401
-        msg = ex.detail
+        msg = str(ex.detail) if not isinstance(ex.detail, (dict, list)) else '身份认证失败'
     # elif isinstance(ex,NotFound):
     #     if str(ex)=="无效页面。":
     #         msg="暂无数据"

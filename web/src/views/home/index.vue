@@ -33,31 +33,104 @@
       </el-col>
     </el-row>
     <el-row :gutter="15">
-      <el-col :xs="24" :sm="14" :md="14" :lg="16" :xl="16" class="mb15">
-        <el-card shadow="hover" :header="$t('message.card.title1')">
-          <div style="height: 200px" ref="homeLaboratoryRef"></div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="10" :md="10" :lg="8" :xl="8">
+      <el-col :xs="24" :sm="10" :md="10" :lg="8" :xl="8" class="mb15">
         <el-card shadow="hover" :header="$t('message.card.title2')">
-          <div class="home-monitor">
-            <div class="flex-warp">
-              <div
-                class="flex-warp-item"
-                v-for="(v, k) in state.environmentList"
-                :key="k"
-              >
-                <div class="flex-warp-item-box">
-                  <i :class="v.icon" :style="{ color: v.iconColor }"></i>
-                  <span class="pl5">{{ v.label }}</span>
-                  <div class="mt10">
-                    <a v-if="v.link" :href="v.link" target="_blank">{{ v.value }}</a>
-                    <span v-else>{{ v.value }}</span>
-                  </div>
+          <div class="resource-monitor">
+            <!-- CPU 使用率 -->
+            <div class="resource-item">
+              <div class="resource-header">
+                <i class="iconfont icon-cpu"></i>
+                <span>CPU使用率</span>
+                <span class="resource-percent" :style="{ color: getCpuColor(state.systemInfo?.cpu?.[0] || 0) }">{{ (state.systemInfo?.cpu?.[0] || 0).toFixed(1) }}%</span>
+              </div>
+              <div class="resource-body">
+                <el-progress :percentage="Math.round(state.systemInfo?.cpu?.[0] || 0)" :color="monitorColors" :stroke-width="6" :show-text="false" />
+                <div class="resource-detail">
+                  <span>型号: {{ state.systemInfo?.cpu?.[3] || 'Unknown' }}</span>
+                  <span>核心: {{ state.systemInfo?.cpu?.[1] || 0 }}核</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 内存使用率 -->
+            <div class="resource-item">
+              <div class="resource-header">
+                <i class="iconfont icon-memory"></i>
+                <span>内存使用率</span>
+                <span class="resource-percent" :style="{ color: getMemoryColor(state.systemInfo?.mem?.percent || 0) }">{{ (state.systemInfo?.mem?.percent || 0).toFixed(1) }}%</span>
+              </div>
+              <div class="resource-body">
+                <el-progress :percentage="Math.round(state.systemInfo?.mem?.percent || 0)" :color="monitorColors" :stroke-width="6" :show-text="false" />
+                <div class="resource-detail">
+                  <span>总计: {{ (state.systemInfo?.mem?.total || 0).toFixed(1) }}GB</span>
+                  <span>已用: {{ (state.systemInfo?.mem?.used || 0).toFixed(1) }}GB</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 系统负载 -->
+            <div class="resource-item" v-if="!state.systemInfo?.is_windows">
+              <div class="resource-header">
+                <i class="iconfont icon-chart"></i>
+                <span>系统负载</span>
+                <span class="resource-percent" :style="{ color: getLoadColor(state.systemInfo?.load_average?.one || 0) }">{{ (state.systemInfo?.load_average?.one || 0).toFixed(2) }}</span>
+              </div>
+              <div class="resource-body">
+                <el-progress :percentage="Math.round(state.systemInfo?.load_average?.percent || 0)" :color="monitorColors" :stroke-width="6" :show-text="false" />
+                <div class="resource-detail">
+                  <span>1分钟: {{ (state.systemInfo?.load_average?.one || 0).toFixed(2) }}</span>
+                  <span>5分钟: {{ (state.systemInfo?.load_average?.five || 0).toFixed(2) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 硬盘使用率 -->
+            <div class="resource-item" v-if="state.systemInfo?.disk && state.systemInfo.disk.length > 0">
+              <div class="resource-header">
+                <i class="iconfont icon-disk"></i>
+                <span>硬盘使用率</span>
+                <span class="resource-percent">{{ state.systemInfo.disk[0].size?.[3] || 0 }}%</span>
+              </div>
+              <div class="resource-body">
+                <el-progress :percentage="parseFloat(state.systemInfo.disk[0].size?.[3] || 0)" :color="monitorColors" :stroke-width="6" :show-text="false" />
+                <div class="resource-detail">
+                  <span>路径: {{ state.systemInfo.disk[0].path || '/' }}</span>
+                  <span>已用: {{ state.systemInfo.disk[0].size?.[1] || '0GB' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 网络流量 -->
+            <div class="resource-item network-item" v-if="state.systemInfo?.network">
+              <div class="resource-header">
+                <i class="iconfont icon-network"></i>
+                <span>网络流量</span>
+              </div>
+              <div class="network-flow">
+                <div class="flow-stat">
+                  <span class="flow-label">上传:</span>
+                  <span class="flow-value upload">{{ formatSpeed(state.systemInfo?.network?.up || 0) }}</span>
+                </div>
+                <div class="flow-stat">
+                  <span class="flow-label">下载:</span>
+                  <span class="flow-value download">{{ formatSpeed(state.systemInfo?.network?.down || 0) }}</span>
+                </div>
+                <div class="flow-stat">
+                  <span class="flow-label">总上传:</span>
+                  <span class="flow-value">{{ formatBytes(state.systemInfo?.network?.upTotal || 0) }}</span>
+                </div>
+                <div class="flow-stat">
+                  <span class="flow-label">总下载:</span>
+                  <span class="flow-value">{{ formatBytes(state.systemInfo?.network?.downTotal || 0) }}</span>
                 </div>
               </div>
             </div>
           </div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :sm="14" :md="14" :lg="16" :xl="16" class="mb15">
+        <el-card shadow="hover" :header="$t('message.card.title1')">
+          <div style="height: 200px" ref="homeLaboratoryRef"></div>
         </el-card>
       </el-col>
     </el-row>
@@ -127,6 +200,7 @@
 import {
   reactive,
   onMounted,
+  onUnmounted,
   nextTick,
   computed,
   getCurrentInstance,
@@ -138,7 +212,8 @@ import { CountUp } from "countup.js";
 import { formatAxis } from "@/utils/formatTime";
 import { useTagsViewRoutesStore } from "@/stores/tagsViewRoutes";
 import { useUserInfosState } from "@/stores/userInfos";
-import { topCardItemList, environmentList, activitiesList } from "./mock";
+import { topCardItemList, activitiesList } from "./mock";
+import { getServer } from "@/api/tool/monitor";
 
 const { proxy } = getCurrentInstance() as any;
 
@@ -146,7 +221,7 @@ const tagsViewRoutes = useTagsViewRoutesStore();
 const userInfos = useUserInfosState();
 const state = reactive({
   topCardItemList,
-  environmentList,
+  environmentList: [] as any[],
   activitiesList,
   tableData: {
     data: [
@@ -167,8 +242,83 @@ const state = reactive({
       },
     ],
   },
-  myCharts: [],
+  myCharts: [] as any[],
+  systemInfo: null as any,
 });
+
+// 格式化字节大小
+const formatBytes = (bytes: number) => {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
+// 格式化网络速度（默认显示为 KB/s）
+const formatSpeed = (bytes: number) => {
+  if (bytes === 0) return '0 KB/s';
+  const kb = bytes / 1024;
+  if (kb < 1024) {
+    return kb.toFixed(2) + ' KB/s';
+  } else if (kb < 1024 * 1024) {
+    return (kb / 1024).toFixed(2) + ' MB/s';
+  } else {
+    return (kb / 1024 / 1024).toFixed(2) + ' GB/s';
+  }
+};
+
+// 获取系统监控数据
+const getSystemInfo = async () => {
+  try {
+    const res = await getServer();
+    console.log('系统监控数据:', res.data);
+    if (res.data) {
+      state.systemInfo = res.data;
+      // 打印 CPU 和内存数据
+      console.log('CPU数据:', state.systemInfo?.cpu);
+      console.log('内存数据:', state.systemInfo?.mem);
+    }
+  } catch (error) {
+    console.error('获取系统信息失败:', error);
+  }
+};
+
+// 获取CPU颜色
+const getCpuColor = (percent: number) => {
+  if (percent < 50) return '#67C23A';
+  if (percent < 80) return '#E6A23C';
+  return '#F56C6C';
+};
+
+// 获取内存颜色
+const getMemoryColor = (percent: number) => {
+  if (percent < 60) return '#67C23A';
+  if (percent < 85) return '#E6A23C';
+  return '#F56C6C';
+};
+
+// 获取负载颜色
+const getLoadColor = (load: number) => {
+  if (load < 1) return '#67C23A';
+  if (load < 2) return '#E6A23C';
+  return '#F56C6C';
+};
+
+// 获取负载百分比（用于进度条）
+const getLoadPercentage = (load: number) => {
+  // 假设最大负载为4，转换为百分比
+  const percentage = (load / 4) * 100;
+  return Math.min(Math.round(percentage), 100);
+};
+
+// 监控颜色配置（与系统性能监控页保持一致）
+const monitorColors = [
+  { color: '#5cb87a', percentage: 30 },
+  { color: '#1989fa', percentage: 70 },
+  { color: '#e6a23c', percentage: 80 },
+  { color: '#f56c6c', percentage: 90 },
+];
 // 获取用户信息 pinia
 const getUserInfos = computed(() => {
   return userInfos.userInfos;
@@ -339,10 +489,20 @@ onMounted(() => {
   initHomeLaboratory();
   initHomeOvertime();
   initEchartsResize();
+  getSystemInfo();
+  // 每3秒刷新一次系统监控数据
+  const timer = setInterval(() => {
+    getSystemInfo();
+  }, 3000);
+  // 组件卸载时清除定时器
+  onUnmounted(() => {
+    clearInterval(timer);
+  });
 });
 // 由于页面缓存原因，keep-alive
 onActivated(() => {
   initEchartsResizeFun();
+  getSystemInfo();
 });
 // 监听 vuex 中的 tagsview 开启全屏变化，重新 resize 图表，防止不出现/大小不变等
 watch(
@@ -426,17 +586,285 @@ watch(
       }
     }
   }
-  .home-monitor {
-    height: 200px;
-    .flex-warp-item {
-      width: 50%;
-      height: 100px;
+  // 资源监控样式
+  .resource-monitor {
+    .resource-item {
+      margin-bottom: 12px;
+      padding: 10px;
+      background: #f5f7fa;
+      border-radius: 6px;
+      border: 1px solid #e4e7ed;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+      
+      .resource-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #303133;
+        
+        i {
+          margin-right: 6px;
+          font-size: 14px;
+        }
+        
+        .resource-percent {
+          font-size: 14px;
+          font-weight: bold;
+          font-family: 'Courier New', monospace;
+        }
+      }
+      
+      .resource-body {
+        .resource-detail {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 6px;
+          font-size: 11px;
+          color: #606266;
+          
+          span {
+            white-space: nowrap;
+          }
+        }
+      }
+      
+      &.network-item {
+        .network-flow {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 8px;
+          margin-top: 8px;
+          
+          .flow-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            background: #fff;
+            border-radius: 4px;
+            font-size: 11px;
+            
+            .flow-label {
+              color: #909399;
+            }
+            
+            .flow-value {
+              font-weight: 600;
+              font-family: 'Courier New', monospace;
+              color: #303133;
+              
+              &.upload {
+                color: #E6A23C;
+              }
+              
+              &.download {
+                color: #67C23A;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // 新版资源监控样式
+  .home-monitor-new {
+    padding: 5px;
+    
+    .monitor-row {
       display: flex;
-      .flex-warp-item-box {
-        margin: auto;
-        height: auto;
-        text-align: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+    
+    .monitor-box {
+      flex: 1;
+      background: var(--el-bg-color);
+      border: 1px solid var(--el-border-color-light);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      
+      &:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+      }
+      
+      .monitor-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 10px;
+        background: #f5f7fa;
+        border-bottom: 1px solid #e4e7ed;
+        font-size: 13px;
+        font-weight: 600;
+        color: #303133;
+        
+        i {
+          font-size: 16px;
+        }
+      }
+      
+      .monitor-content {
+        padding: 12px 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        
+        .monitor-info {
+          flex: 1;
+          min-width: 0;
+          
+          .info-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+            font-size: 11px;
+            line-height: 1.4;
+            
+            &:last-child {
+              margin-bottom: 0;
+            }
+            
+            .info-label {
+              color: #606266;
+              flex-shrink: 0;
+            }
+            
+            .info-value {
+              color: #303133;
+              font-weight: 500;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              max-width: 100px;
+            }
+          }
+        }
+      }
+    }
+    
+    // 网络流量区域
+    .network-section {
+      margin-top: 10px;
+      background: var(--el-bg-color);
+      border: 1px solid var(--el-border-color-light);
+      border-radius: 8px;
+      overflow: hidden;
+      
+      .network-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 10px;
+        background: var(--el-fill-color-light);
+        border-bottom: 1px solid var(--el-border-color-lighter);
+        font-size: 13px;
+        font-weight: 600;
         color: var(--el-text-color-primary);
+        
+        i {
+          font-size: 16px;
+        }
+      }
+      
+      .network-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        padding: 10px;
+        
+        .network-box {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 10px 5px;
+          background: var(--el-fill-color-light);
+          border-radius: 6px;
+          text-align: center;
+          transition: all 0.3s ease;
+          
+          &:hover {
+            background: var(--el-fill-color);
+          }
+          
+          &.upload {
+            .network-icon {
+              background: rgba(230, 162, 60, 0.15);
+              color: #E6A23C;
+            }
+            .network-value {
+              color: #E6A23C;
+            }
+          }
+          
+          &.download {
+            .network-icon {
+              background: rgba(103, 194, 58, 0.15);
+              color: #67C23A;
+            }
+            .network-value {
+              color: #67C23A;
+            }
+          }
+          
+          .network-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+            background: rgba(64, 158, 255, 0.15);
+            color: #409EFF;
+            
+            i {
+              font-size: 16px;
+            }
+            
+            &.total {
+              background: rgba(144, 147, 153, 0.15);
+              color: #909399;
+            }
+          }
+          
+          .network-data {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            
+            .network-label {
+              font-size: 10px;
+              color: var(--el-text-color-secondary);
+            }
+            
+            .network-value {
+              font-size: 11px;
+              font-weight: 600;
+              font-family: 'Courier New', monospace;
+            }
+          }
+        }
+      }
+    }
+    
+    // 进度条样式优化
+    :deep(.el-progress--dashboard) {
+      .el-progress__text {
+        font-size: 14px !important;
+        font-weight: bold;
       }
     }
   }

@@ -84,7 +84,7 @@
             "create_datetime": "2023-11-20T16:21:19.695",
             "parent": 384888858368,
             "icon": "elementCpu",
-            "menu_name": "服务监控",
+            "menu_name": "服务器资源监控",
             "sort": 1,
             "path": "/tool/monitor/",
             "component": "/tool/monitor/index",

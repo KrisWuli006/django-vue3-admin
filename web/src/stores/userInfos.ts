@@ -28,20 +28,19 @@ export const useUserInfosState = defineStore('userInfos', {
         },
         // 设置用户信息
         async setUserInfos() {
-            let response: any = await authUser();
-            let loginRes = response.data
-            Session.set("menus", loginRes.menus);
-            let perms = loginRes.permissions;
+            let loginRes: any = await authUser();
+            Session.set("menus", loginRes.data.menus);
+            let perms = loginRes.data.permissions;
             perms.push("base");
             // 用户信息模拟数据
             const userInfos = {
-                username: loginRes.user.username,
-                userId: loginRes.user.userId,
-                roleId: loginRes.role.id,
-                deptId: loginRes.user.dept,
-                // postId: loginRes.user.postId,
+                username: loginRes.data.user.username,
+                userId: loginRes.data.user.userId,
+                roleId: loginRes.data.role.id,
+                deptId: loginRes.data.user.dept,
+                // postId: loginRes.data.user.postId,
                 // 头像
-                photo: loginRes.user.avatar || letterAvatar(loginRes.user.username),
+                photo: loginRes.data.user.avatar || letterAvatar(loginRes.data.user.username),
                 time: new Date().getTime(),
                 lastLoginTime: new Date().getTime(),
                 lastLoginIp: "127.0.0.1",

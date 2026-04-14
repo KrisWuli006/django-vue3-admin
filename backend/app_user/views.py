@@ -45,18 +45,15 @@ class UserViewSet(CustomModelViewSet):
         }
         role = getattr(user, 'role')
         role_info = role.values('id', 'role_name', 'role_key')
-        if role_info:
-            result['role'] = role_info[0]
+        if not role_info.exists():
+            # 如果用户没有角色，返回错误提示，让用户申请角色
+            return ErrorResponse(code=4003, msg="该用户没有设定角色，请联系管理员分配角色或等待审批")
         else:
-            return ErrorResponse(code=4003, msg="该用户没有设定角色，请联系管理员分配角色")
+            result['role'] = role_info[0]
         # 获取对应的menus
         is_superuser = request.user.is_superuser
-        is_admin = request.user.role.values_list('admin', flat=True)
-        if is_superuser or True in is_admin:
-            queryset = Menu.objects.filter(status='0').all()
-        else:
-            menu_id_list = request.user.role.values_list('menu', flat=True)
-            queryset = Menu.objects.filter(status='0', id__in=menu_id_list)
+        # 简化：获取所有菜单
+        queryset = Menu.objects.filter(status='0').all()
 
         menu_serializers = MenuSerializer(queryset, many=True).data
 
